@@ -201,7 +201,7 @@ let mode='title',mapOpen=false,gameT=0,spawnT=2,shake=0,slow=0,flash=0,combo=0,c
 const cam={x:0,y:0};let zoom=1;
 function fresh(d){return{ver:2,diff:d,stage:0,gold:0,xp:0,lvl:1,items:{kit:2,cell:1},up:{engine:0,armor:0,laser:0,rapid:0,crit:0,magnet:0},perks:{},weapons:['laser'],weapon:'laser',beaten:[],st:{kills:0,deaths:0,time:0,combo:0},done:false,best:0};}
 function save(){if(!G)return;try{localStorage.setItem(SAVE,JSON.stringify(G));}catch(e){}}
-function load(){try{const g=JSON.parse(localStorage.getItem(SAVE));if(!g||typeof g.stage!=='number')return null;if(!g.ver){g.ver=2;if(g.done){g.done=false;g.rush=true;g.stage=12;}}const b=fresh(1);for(const k in b)if(g[k]==null)g[k]=b[k];for(const k of['items','up','st'])g[k]=Object.assign(b[k],g[k]);return g;}catch(e){return null;}}
+function load(){try{const g=JSON.parse(localStorage.getItem(SAVE));if(!g||typeof g.stage!=='number')return null;if(!g.ver){g.ver=2;g.best=0;if(g.done){g.done=false;g.rush=true;g.stage=12;}}const b=fresh(1);for(const k in b)if(g[k]==null)g[k]=b[k];for(const k of['items','up','st'])g[k]=Object.assign(b[k],g[k]);return g;}catch(e){return null;}}
 const pk=k=>G.perks[k]||0;
 function stat(){const u=G.up,l=G.lvl;return{
   maxHp:Math.round(100+10*(l-1)+22*u.armor+25*pk('hp')),speed:(350+28*u.engine)*(1+.07*pk('speed')),
