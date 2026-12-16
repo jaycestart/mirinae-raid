@@ -504,8 +504,8 @@ function wipe(r){for(const b of ebul)if(Math.hypot(b.x-P.x,b.y-P.y)<r){b.life=0;
 function dirIn(){let[x,y]=joyV();if(held('KeyA','ArrowLeft'))x--;if(held('KeyD','ArrowRight'))x++;if(held('KeyW','ArrowUp'))y--;if(held('KeyS','ArrowDown'))y++;return[x,y];}
 
 /* ---------- 전투 진행 ---------- */
-const AR=820;
-function startFight(st){clr();F={st,x:st.x,y:st.y,boss:!!st.boss,wave:-1,t:0,state:'intro',bosses:[]};P.rev=DF().norev?0:pk('revive');P.hp=Math.max(P.hp,stat().maxHp*.7);
+let AR=820;const RAID_AR=1450;
+function startFight(st){clr();AR=RAID&&RAID.on&&RAID.kind==='raid'?RAID_AR:820;F={st,x:st.x,y:st.y,boss:!!st.boss,wave:-1,t:0,state:'intro',bosses:[]};P.rev=DF().norev?0:pk('revive');P.hp=Math.max(P.hp,stat().maxHp*.7);
   if(st.boss){spawnBoss(st.boss);snd('warn');}else toast(`<b>${st.n}</b> — 적을 모두 물리쳐라!`);mapOpen=false;}
 function arenaPos(minD){for(let i=0;i<30;i++){const a=Math.random()*TAU,r=Math.sqrt(Math.random())*(AR-80),x=F.x+Math.cos(a)*r,y=F.y+Math.sin(a)*r;if(Math.hypot(x-P.x,y-P.y)>(minD||320))return[x,y];}return[F.x,F.y];}
 function updFight(dt){F.t+=dt;
@@ -960,7 +960,7 @@ function drawShip(){if(P.hp<=0)return;const x=X(P.x),y=Y(P.y),z=Math.max(.8,zoom
   if(P.shield>0)circ(x,y,32*z,'rgba(127,208,255,.12)',`rgba(127,208,255,${.6+Math.sin(gameT*12)*.3})`,3);
   if(P.esc>0)for(let i=0;i<2;i++){const g=gameT*3+i*Math.PI;circ(X(P.x+Math.cos(g)*46),Y(P.y+Math.sin(g)*46),7*z,'#ffe08a','#fff',2);}}
 function render(dt){
-  ctx.setTransform(DPR,0,0,DPR,0,0);{const z=clamp(Math.min(W,H)/(F&&F.boss?1220:1050),.42,1.25);zoom+=(z-zoom)*(1-Math.exp(-4*dt));}
+  ctx.setTransform(DPR,0,0,DPR,0,0);{const z=clamp(Math.min(W,H)/(F&&F.boss?(AR>900?1650:1220):1050),.42,1.25);zoom+=(z-zoom)*(1-Math.exp(-4*dt));}
   if(mode==='title'||!G||!P){const a=gameT/30;cam.x=Math.cos(a)*1700;cam.y=Math.sin(a)*1700;drawBG();return;}
   // 전투 중에는 시점을 경기장 쪽으로 살짝 당긴다
   let tx=P.x,ty=P.y;if(F){let bx=F.x,by=F.y,w=.15;const al=F.bosses.filter(e=>!e.dead);if(al.length){w=F.state==='intro'?.6:.3;bx=by=0;for(const e of al){bx+=e.x/al.length;by+=e.y/al.length;}}tx+=(bx-tx)*w;ty+=(by-ty)*w;}const k=1-Math.exp(-(F?5:8)*dt);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
