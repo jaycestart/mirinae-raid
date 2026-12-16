@@ -347,7 +347,7 @@ const HELP=`<table class="k">
 <tr><td>휴대폰·태블릿</td><td>왼쪽을 끌어 이동, 오른쪽을 누르고 있으면 자동 조준 발사</td></tr></table>
 <p>우주 곳곳에 해적이 떠돌아다녀요. 가운데로 갈수록 위험도가 높고 보상도 커요. 레벨이 3 오를 때마다 <b>보상 카드</b>를 골라요. 두목은 <b>보스 도전(H)</b>에서 원할 때 잡고, 얻은 재료와 골드로 <b>무기(C)</b>를 강화해요.</p>`;
 function openHelp(back){dialog('조작법',HELP,[{t:'확인',fn:back}],back||(()=>{}));}
-function openPause(){dialog('잠시 멈춤',`<p>${RUSH?'보스 러시 '+(RUSH.i+1)+' / '+BKEYS.length:'지금 지역: <b>'+curS().n+'</b> (위험도 '+(curS().tier+1)+')'}</p><p class="small">난이도 ${DF().n} · 레벨 ${G.lvl} · 처치 ${G.st.kills} · 최고 콤보 ${G.st.combo}</p>`,[
+function openPause(){dialog('잠시 멈춤',`<p class="small">계정: ${typeof ACC!=='undefined'&&ACC?`<b>${hx(ACC.id)}</b>${isAdm()?' <b style="color:#ffb23c">(관리자)</b>':''}`:'게스트 (로그인 안 함 — 처음 화면에서 로그인)'}</p><p>${RUSH?'보스 러시 '+(RUSH.i+1)+' / '+BKEYS.length:'지금 지역: <b>'+curS().n+'</b> (위험도 '+(curS().tier+1)+')'}</p><p class="small">난이도 ${DF().n} · 레벨 ${G.lvl} · 처치 ${G.st.kills} · 최고 콤보 ${G.st.combo}</p>`,[
   ...(isAdm()?[{t:'관리자 도구',ghost:1,fn:()=>admTools(openPause)}]:[]),{t:'친구',ghost:1,fn:()=>friendsDlg(false,openPause)},{t:'조작법',ghost:1,fn:()=>openHelp(openPause)},{t:muted?'소리 켜기':'소리 끄기',ghost:1,fn:()=>{muted=!muted;openPause();}},{t:'처음 화면',ghost:1,fn:()=>{save();toTitle();}},{t:'계속하기'}],()=>{});}
 function openShop(){
   if(F&&F.state==='fight'){toast('전투 중에는 상점을 열 수 없어요');return;}shop(()=>{});}
@@ -901,7 +901,7 @@ $('bHelp').onclick=()=>{$('title').classList.remove('on');openHelp(toTitle);};
 /* ---------- 계정 · 클라우드 저장 · 함께 레이드 (Firebase) ---------- */
 const FB_CONFIG={apiKey:"AIzaSyCA3cHggCfBJEb6NKBWXNPfhNM0Ghqz6N0",authDomain:"mirinae-raid.firebaseapp.com",databaseURL:"https://mirinae-raid-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"mirinae-raid",storageBucket:"mirinae-raid.firebasestorage.app",messagingSenderId:"842653859376",appId:"1:842653859376:web:9d1be7a3ff99dab278f7f5"};
 const ID_DOM='@mirinae-raid.game',ADMIN='raidmaster',OWNER='nam',RAID_MAX=4;
-const isAdm=()=>!!ACC&&(ACC.id===ADMIN||ACC.id===OWNER);let ADM_GOD=false;
+const isAdm=()=>!!ACC&&[ADMIN,OWNER].includes(String(ACC.id).toLowerCase());let ADM_GOD=false;
 const RB={astra:{hp:5e6,dm:1,gold:1,lv:'강함'},titan:{hp:7e6,dm:1.4,gold:1.5,lv:'아주 강함'},nemesis:{hp:1e7,dm:1.55,gold:2.2,lv:'최강'}},RBK=Object.keys(RB);
 const raidSt=k=>({n:BOSSES[k].n,boss:k,tier:19,x:0,y:0,i:99});
 const RAIDHP=(n,k)=>RB[k||'astra'].hp;
@@ -921,7 +921,7 @@ function netInit(){
   netP=loadJs(V+'firebase-app-compat.js').then(()=>Promise.all([loadJs(V+'firebase-auth-compat.js'),loadJs(V+'firebase-database-compat.js')])).then(()=>{
     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);fb={auth:firebase.auth(),db:firebase.database()};
     return new Promise(ok=>{let first=true;fb.auth.onAuthStateChanged(u=>{
-      ACC=u?{uid:u.uid,id:(u.email||'').split('@')[0]}:null;if(ACC)friendsOn();else friendsOff();
+      ACC=u?{uid:u.uid,id:(u.email||'').split('@')[0].toLowerCase()}:null;if(ACC)friendsOn();else friendsOff();
       if(u)localStorage.setItem('mr-acc','1');else localStorage.removeItem('mr-acc');
       if(first){first=false;if(ACC)pullCloud(false).catch(()=>{}).then(ok);else ok();}
       else if(mode==='title')acctUI();});});
@@ -941,7 +941,7 @@ function acctUI(){
   else a.innerHTML='게스트 · 진행은 이 기기에만 저장돼요';
   $('bAuth').style.display=FB_CONFIG?'':'none';$('bAuth').textContent=ACC?`로그아웃 (${ACC.id})`:'로그인 / 회원가입';
   $('bAdmin').style.display=isAdm()?'':'none';
-  $('bRaid').style.display=FB_CONFIG?'':'none';$('bFriend').style.display=FB_CONFIG?'':'none';{const n=Object.values(FR).filter(f=>f&&f.s===0).length+INV.length;$('bFriend').textContent=n?`친구 (새 소식 ${n})`:'친구';}
+  $('bRaid').style.display=FB_CONFIG?'':'none';$('bFriend').style.display=FB_CONFIG?'':'none';{const n=Object.values(FR).filter(f=>f&&f.s===0).length+INV.length+Object.keys(TRD).length;$('bFriend').textContent=n?`친구 (새 소식 ${n})`:'친구';}
   const g=load();$('bCont').style.display=g?'':'none';$('bRush').style.display=rushOK(g)?'':'none';$('bRush').textContent=g&&g.best?`보스 러시 (${mmss(g.best)})`:'보스 러시';}
 
 /* 저장: 로그인 중이면 4초마다 계정에도 올린다 */
@@ -1085,7 +1085,7 @@ function invHtml(ids){if(!ACC||FRL==='err')return '';const all=Object.keys(FR).f
   return `<p>친구 초대</p>${fr.map(u=>`<div class="frow"><span>${onl(u)?'🟢':'⚪'} <b>${hx(FR[u].id)}</b> <span class="small">${onl(u)?'접속 중':'접속 안 함'}</span></span><button class="ghost" data-inv="${u}">${RAID.inv[u]?'보냄 ✓':'초대'}</button></div>`).join('')}`;}
 function bindRb(){if(!RAID||!RAID.host)return;$('dB').querySelectorAll('[data-rb]').forEach(b=>{b.onclick=()=>{RAID.ref.update({rb:b.dataset.rb});};});
   $('dB').querySelectorAll('[data-inv]').forEach(b=>{b.onclick=()=>{const u=b.dataset.inv;b.disabled=true;
-    fb.db.ref('invites/'+u+'/'+ACC.uid).set({code:RAID.code,k:RAID.bk,d:RAID.bd,id:ACC.id,t:TS()}).then(()=>{RAID.inv[u]=1;b.textContent='보냄 ✓';toast(`<b>${hx(FR[u].id)}</b>님에게 초대를 보냈어요`);},e=>{b.disabled=false;toast(fbErr(e));});};});}
+    fb.db.ref('invites/'+u+'/'+ACC.uid+'/inv').set({code:RAID.code,k:RAID.bk,d:RAID.bd,id:ACC.id,t:TS()}).then(()=>{RAID.inv[u]=1;b.textContent='보냄 ✓';toast(`<b>${hx(FR[u].id)}</b>님에게 초대를 보냈어요`);},e=>{b.disabled=false;toast(fbErr(e));});};});}
 function raidGone(why){if(!RAID)return;const was=RAID.on,back=RAID.back||(RAID.kind==='boss'&&was);raidCleanup();const go=back?backMap:toTitle;
   dialog('방이 닫혔어요',`<p>${why||'방장이 나가서 방이 닫혔어요.'}</p>`,[{t:back?'지도로':'처음 화면',p:1,fn:go}],go);if(was){if(!back)$('title').classList.add('on');F=null;mode='dlg';}}
 function raidBegin(v){
@@ -1222,7 +1222,7 @@ function coopStart(k,d){if(!FB_CONFIG)return;
 
 /* ---------- 친구 ---------- */
 // friends/<나>/<상대> = {id, s}: s 0 = 상대가 보낸 신청, 1 = 친구, 2 = 상대가 내 신청을 받아 줌(내가 1로 바꾼다)
-let FR={},FRL=false,PUB={},INV=[],frRef=null,invRef=null,pubT=0,frBack=null;
+let TRD={},FR={},FRL=false,PUB={},INV=[],frRef=null,invRef=null,pubT=0,frBack=null;
 const onl=u=>!!(PUB[u]&&PUB[u].on===1&&Date.now()-(PUB[u].t||0)<5*60e3);
 function friendsOn(){if(!ACC||!fb||frRef)return;const me=ACC.uid,id=ACC.id;
   fb.db.ref('names/'+id).set(me).catch(()=>{});
@@ -1234,9 +1234,15 @@ function friendsOn(){if(!ACC||!fb||frRef)return;const me=ACC.uid,id=ACC.id;
       else if(f.s===0&&!first&&!old[u]){toast(`<b>${hx(f.id)}</b>님이 친구 신청을 보냈어요 (친구 창에서 수락)`);snd('lvl');}}
     first=false;if(mode==='title')acctUI();if(frOpen()){friendsDlg(true);loadPubs().then(()=>{if(frOpen())friendsDlg(true);});}},()=>{FRL='err';if(frOpen())friendsDlg(true);});
   invRef=fb.db.ref('invites/'+me);
-  invRef.on('child_added',sn=>{const v=sn.val();sn.ref.remove().catch(()=>{});if(!v||!v.code||Date.now()-(v.t||0)>10*60e3)return;v.from=sn.key;INV=INV.filter(x=>x.from!==v.from);INV.push(v);gotInvite(v);if(mode==='title')acctUI();},()=>{});}
+  const onInv=sn=>{const v=sn.val()||{},from=sn.key,ref=sn.ref;
+    const inv=v.code?v:v.inv;if(v.code)ref.remove().catch(()=>{});else if(v.inv)ref.child('inv').remove().catch(()=>{});
+    if(inv&&inv.code&&Date.now()-(inv.t||0)<=10*60e3){inv.from=from;INV=INV.filter(x=>x.from!==from);INV.push(inv);gotInvite(inv);}
+    if(v.tres){ref.child('tres').remove().catch(()=>{});tradeRes(from,v.tres);}
+    if(v.trade&&v.trade.tid&&!(G&&(G.tdone||[]).includes(v.trade.tid))){const nw=!TRD[from]||TRD[from].tid!==v.trade.tid;TRD[from]=v.trade;if(nw){toast(`<b>${hx(v.trade.id)}</b>님이 교환을 제안했어요 (친구 창)`);snd('lvl');}}else delete TRD[from];
+    if(mode==='title')acctUI();if(frOpen())friendsDlg(true);};
+  invRef.on('child_added',onInv,()=>{});invRef.on('child_changed',onInv,()=>{});invRef.on('child_removed',sn=>{delete TRD[sn.key];if(frOpen())friendsDlg(true);},()=>{});}
 function friendsOff(){try{if(frRef)frRef.off();if(invRef)invRef.off();if(frRef&&ACC&&fb){const pr=fb.db.ref('pub/'+ACC.uid);pr.onDisconnect().cancel();pr.update({on:0,t:TS()}).catch(()=>{});}}catch(e){}
-  frRef=invRef=null;FR={};FRL=false;PUB={};INV=[];}
+  frRef=invRef=null;FR={};FRL=false;PUB={};INV=[];TRD={};}
 function loadPubs(){if(!fb)return Promise.resolve();return Promise.all(Object.keys(FR).map(u=>fb.db.ref('pub/'+u).once('value').then(sn=>{PUB[u]=sn.val()||{};},()=>{})));}
 const frOpen=()=>$('dlg').classList.contains('on')&&$('dT').dataset.fr==='1';
 function gotInvite(v){const B=BOSSES[v.k],t=`<b>${hx(v.id)}</b>님이 <b style="color:${B?B.col:'#fff'}">${B?B.n:'보스'}</b> (${DIFF[v.d]?DIFF[v.d].n:''}) 같이 잡자고 초대했어요`;snd('lvl');
@@ -1256,8 +1262,11 @@ function friendsDlg(re,back){
     <p class="small" id="frMsg" style="min-height:1.3em;margin:4px 0;color:#ffd27a">${msg}</p>`;
   if(FRL==='err')h+='<p style="color:#ff9a8a">친구 기능을 아직 쓸 수 없어요. 관리자가 서버 규칙을 새로 넣어야 해요.</p>';
   if(INV.length)h+='<h3>받은 초대</h3>'+INV.map((v,i)=>`<div class="frow"><span><b>${hx(v.id)}</b> · ${BOSSES[v.k]?BOSSES[v.k].n:'보스'} (${DIFF[v.d]?DIFF[v.d].n:''})</span><span><button data-ij="${i}">참가</button></span></div>`).join('');
+  const tin=Object.keys(TRD),tout=G&&G.esc?Object.keys(G.esc):[];
+  if(tin.length)h+='<h3>받은 교환</h3>'+tin.map(u=>{const t=TRD[u];return `<div class="frow"><span><b>${hx(t.id)}</b>님이 <b>${tsum(t.give)}</b>을(를) 주고<br><span class="small">대신 ${tsum(t.want)}을(를) 달래요</span></span><span><button data-ta="${u}">수락</button><button class="ghost" data-td="${u}">거절</button></span></div>`;}).join('');
+  if(tout.length)h+='<h3>보낸 교환 (상대가 답하길 기다리는 중)</h3>'+tout.map(u=>{const t=G.esc[u];return `<div class="frow"><span><b>${hx(t.id)}</b>님에게 ${tsum(t.give)} → ${tsum(t.want)}</span><span><button class="ghost" data-tc="${u}">취소</button></span></div>`;}).join('');
   if(req.length)h+=`<h3>받은 친구 신청 ${req.length}</h3>`+req.map(u=>`<div class="frow"><span><b>${hx(FR[u].id)}</b></span><span><button data-ok="${u}">수락</button><button class="ghost" data-no="${u}">거절</button></span></div>`).join('');
-  h+=`<h3>친구 ${fr.length}명</h3>`+(fr.length?fr.map(u=>`<div class="frow"><span>${onl(u)?'🟢':'⚪'} <b>${hx(FR[u].id)}</b> <span class="small">${PUB[u]&&PUB[u].lv?'Lv.'+PUB[u].lv+' · ':''}${onl(u)?'접속 중':'접속 안 함'}</span></span><span><button class="ghost" data-del="${u}">삭제</button></span></div>`).join(''):'<p class="small">아직 친구가 없어요. 친구 아이디를 넣고 신청해 보세요.</p>');
+  h+=`<h3>친구 ${fr.length}명</h3>`+(fr.length?fr.map(u=>`<div class="frow"><span>${onl(u)?'🟢':'⚪'} <b>${hx(FR[u].id)}</b> <span class="small">${PUB[u]&&PUB[u].lv?'Lv.'+PUB[u].lv+' · ':''}${onl(u)?'접속 중':'접속 안 함'}</span></span><span><button data-tr="${u}">교환</button><button class="ghost" data-del="${u}">삭제</button></span></div>`).join(''):'<p class="small">아직 친구가 없어요. 친구 아이디를 넣고 신청해 보세요.</p>');
   h+='<p class="small">보스 탭(H)에서 두목과 난이도를 고르고 <b>친구와 함께</b>를 누르면, 방을 만들고 접속 중인 친구를 초대할 수 있어요.</p>';
   if(re)$('dB').innerHTML=h;
   else{dialog('친구',h,[{t:'닫기',p:1,fn:frBack||undefined}],bk);$('dT').dataset.fr='1';loadPubs().then(()=>{if(frOpen())friendsDlg(true);});}
@@ -1266,7 +1275,60 @@ function friendsDlg(re,back){
   $('dB').querySelectorAll('[data-ok]').forEach(b=>{b.onclick=()=>{b.disabled=true;frAccept(b.dataset.ok);};});
   $('dB').querySelectorAll('[data-no]').forEach(b=>{b.onclick=()=>{b.disabled=true;frRef.child(b.dataset.no).remove().catch(e=>toast(fbErr(e)));};});
   $('dB').querySelectorAll('[data-del]').forEach(b=>{b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure='1';b.textContent='정말 삭제?';return;}b.disabled=true;frRemove(b.dataset.del);};});
+  $('dB').querySelectorAll('[data-tr]').forEach(b=>{b.onclick=()=>tradeDlg(b.dataset.tr);});
+  $('dB').querySelectorAll('[data-ta]').forEach(b=>{b.onclick=()=>{b.disabled=true;tradeAnswer(b.dataset.ta,true);};});
+  $('dB').querySelectorAll('[data-td]').forEach(b=>{b.onclick=()=>{b.disabled=true;tradeAnswer(b.dataset.td,false);};});
+  $('dB').querySelectorAll('[data-tc]').forEach(b=>{b.onclick=()=>{b.disabled=true;tradeCancel(b.dataset.tc);};});
   $('dB').querySelectorAll('[data-ij]').forEach(b=>{b.onclick=()=>{const v=INV[+b.dataset.ij];if(v){closeDlg();joinInvite(v);}};});}
+/* 교환: 보내는 사람은 줄 것을 맡겨 두고(esc), 받는 사람이 수락하면 서로 바뀐다 */
+const TMAT=['ore','shard','core'];
+function tsum(o){if(!o)return '없음';const a=[];if(o.gold)a.push(`골드 ${(+o.gold).toLocaleString()}`);for(const m of TMAT)if(o[m])a.push(`${MATS[m].n} ${o[m]}`);
+  if(o.it)for(const k in o.it)if(o.it[k])a.push(`${ITEMS[k]?ITEMS[k].n:k} ${o.it[k]}`);if(o.w)a.push(`${RAR[o.w.q]?'['+RAR[o.w.q].n+'] ':''}${WEAPONS[o.w.k]?WEAPONS[o.w.k].n:o.w.k} +${o.w.l}`);return a.length?a.join(' · '):'없음';}
+const tEmpty=o=>tsum(o)==='없음';
+function tHave(o){if(!G||!o)return false;if((o.gold||0)>G.gold)return false;for(const m of TMAT)if((o[m]||0)>G.mat[m])return false;
+  if(o.it)for(const k in o.it)if((o.it[k]||0)>(G.items[k]||0))return false;if(o.w&&(!G.weapons.includes(o.w.k)||G.weapon===o.w.k||G.weapons.length<2))return false;return true;}
+function tTake(o){G.gold-=o.gold||0;for(const m of TMAT)G.mat[m]-=o[m]||0;if(o.it)for(const k in o.it)G.items[k]-=o.it[k]||0;
+  if(o.w){G.weapons=G.weapons.filter(k=>k!==o.w.k);delete G.wlv[o.w.k];delete G.wr[o.w.k];}}
+function tGive(o){const msg=[];G.gold+=o.gold||0;for(const m of TMAT)G.mat[m]+=o[m]||0;
+  if(o.it)for(const k in o.it)if(ITEMS[k])G.items[k]=Math.min(k==='kit'||k==='cell'?Math.max(CAP(),G.items[k]):99,(G.items[k]||0)+(o.it[k]||0));
+  if(o.w&&WEAPONS[o.w.k])msg.push(giveWeapon(o.w.k,o.w.l|0,o.w.q|0));return msg.join(' ');}
+function tradeDlg(u){const f=FR[u];if(!f||!G)return;
+  if(G.esc&&G.esc[u]){toast('이 친구에게 보낸 교환이 아직 있어요. 취소하거나 답을 기다려 주세요.');return;}
+  const num=(id,max)=>`<input class="tx" id="${id}" type="number" min="0" max="${max}" value="0" inputmode="numeric" style="width:96px;margin:2px 0;padding:6px;font-size:15px">`;
+  const row=(t,inp,have)=>`<div class="frow"><span>${t} <span class="small">${have!=null?'(가진 것 '+(+have).toLocaleString()+')':''}</span></span>${inp}</div>`;
+  const wopt=G.weapons.filter(k=>k!==G.weapon).map(k=>`<option value="${k}">${wname(k)}</option>`).join('');
+  let h=`<p><b>${hx(f.id)}</b>님과 교환해요. 내가 줄 것과 받고 싶은 것을 적어 보내면, 친구가 수락할 때 서로 바뀌어요.</p><h3>내가 줄 것</h3>`;
+  h+=row('골드',num('tg_gold',G.gold),G.gold)+TMAT.map(m=>row(`<span style="color:${MATS[m].col}">${MATS[m].n}</span>`,num('tg_'+m,G.mat[m]),G.mat[m])).join('');
+  h+=IK.filter(k=>G.items[k]>0).map(k=>row(ITEMS[k].n,num('ti_'+k,G.items[k]),G.items[k])).join('');
+  h+=`<div class="frow"><span>무기 <span class="small">(지금 쓰는 무기는 줄 수 없어요)</span></span><select class="tx" id="tg_w" style="width:auto;margin:2px 0"><option value="">안 줌</option>${wopt}</select></div>`;
+  h+='<h3>받고 싶은 것</h3>'+row('골드',num('tw_gold',1e9))+TMAT.map(m=>row(`<span style="color:${MATS[m].col}">${MATS[m].n}</span>`,num('tw_'+m,1e6))).join('');
+  h+='<p class="small" id="tMsg" style="color:#ff9a8a;min-height:1.2em"></p><p class="small">보낸 것은 친구가 답할 때까지 맡겨 두고, 거절하거나 취소하면 돌려받아요. 아무것도 안 받고 선물만 줄 수도 있어요.</p>';
+  const back=()=>friendsDlg(false,frBack);
+  dialog('친구와 교환',h,[{t:'돌아가기',ghost:1,fn:back},{t:'교환 보내기',p:1,keep:1,fn:()=>{
+    const v=id=>Math.max(0,Math.floor(+($(id)&&$(id).value)||0)),give={gold:v('tg_gold')},want={gold:v('tw_gold')};
+    for(const m of TMAT){give[m]=v('tg_'+m);want[m]=v('tw_'+m);}
+    const it={};for(const k of IK)if($('ti_'+k)&&v('ti_'+k))it[k]=v('ti_'+k);if(Object.keys(it).length)give.it=it;
+    const wk=$('tg_w').value;if(wk)give.w={k:wk,l:G.wlv[wk]||0,q:G.wr[wk]||0};
+    if(tEmpty(give)&&tEmpty(want))return $('tMsg').textContent='줄 것이나 받을 것을 적어 주세요.';
+    if(!tHave(give))return $('tMsg').textContent='가진 것보다 많이 줄 수 없어요.';
+    tradeSend(u,give,want);}}],back);}
+function tradeSend(u,give,want){const f=FR[u],tid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  tTake(give);G.esc=G.esc||{};G.esc[u]={tid,id:f.id,give,want};save();cloudFlush();
+  fb.db.ref('invites/'+u+'/'+ACC.uid+'/trade').set({tid,id:ACC.id,give,want,t:TS()}).then(()=>{toast(`<b>${hx(f.id)}</b>님에게 교환을 보냈어요`);friendsDlg(false,frBack);},
+    e=>{tGive(give);delete G.esc[u];save();toast(fbErr(e));friendsDlg(false,frBack);});}
+function tradeAnswer(u,ok){const t=TRD[u];if(!t||!G)return;
+  if(ok&&!tHave(t.want)){toast('달라는 것이 부족해서 수락할 수 없어요');return;}
+  let msg='';if(ok){tTake(t.want);msg=tGive(t.give);}
+  G.tdone=(G.tdone||[]).concat(t.tid).slice(-60);delete TRD[u];save();cloudFlush();
+  fb.db.ref('invites/'+u+'/'+ACC.uid+'/tres').set({tid:t.tid,ok:ok?1:0,id:ACC.id,t:TS()}).catch(()=>{});
+  invRef.child(u+'/trade').remove().catch(()=>{});
+  toast(ok?`<b>${hx(t.id)}</b>님과 교환했어요! ${tsum(t.give)} 받음 ${msg}`:'교환을 거절했어요');if(frOpen())friendsDlg(true);}
+function tradeRes(u,r){if(!G||!G.esc||!G.esc[u]||G.esc[u].tid!==r.tid)return;const t=G.esc[u];delete G.esc[u];
+  if(r.ok){tGive(t.want);toast(`<b>${hx(t.id)}</b>님이 교환을 수락했어요! ${tEmpty(t.want)?'선물을 전했어요':tsum(t.want)+' 받음'}`);}
+  else{tGive(t.give);toast(`<b>${hx(t.id)}</b>님이 교환을 거절해서 돌려받았어요`);}
+  snd('coin');save();cloudFlush();}
+function tradeCancel(u){if(!G||!G.esc||!G.esc[u])return;const t=G.esc[u];
+  fb.db.ref('invites/'+u+'/'+ACC.uid+'/trade').remove().catch(()=>{}).then(()=>{if(!G.esc||!G.esc[u]||G.esc[u].tid!==t.tid)return;delete G.esc[u];tGive(t.give);save();cloudFlush();toast('교환을 취소하고 돌려받았어요');if(frOpen())friendsDlg(true);});}
 const permErr=e=>/permission/i.test(String(e&&(e.code||'')+' '+(e.message||'')));
 function frSend(raw){const id=String(raw||'').trim().toLowerCase(),m=t=>{if($('frMsg'))$('frMsg').innerHTML=t;};
   if(!/^[a-z0-9_]{3,16}$/.test(id))return m('아이디는 영어 소문자·숫자·_ 3~16자예요.');
