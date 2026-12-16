@@ -603,7 +603,7 @@ function kill(e,quiet){if(e.dead)return;e.dead=true;const b=!!e.boss;
 let goldAcc=0;
 function gainXp(n){G.xp+=n;while(G.xp>=xpNeed(G.lvl)){G.xp-=xpNeed(G.lvl);const m=stat().maxHp;G.lvl++;P.hp=Math.min(stat().maxHp,P.hp+stat().maxHp-m+stat().maxHp*.25);P.en=stat().en;const s={2:'새 스킬 [Q] 방어막',4:'새 스킬 [R] 폭발',7:'새 스킬 [F] 호위 드론'}[G.lvl];toast(`레벨 업! Lv.${G.lvl}${s?'<br><b>'+s+'</b>':''}`);snd('lvl');burst(P.x,P.y,'#ffe08a',30,260);}}
 function hurt(d){if(P.inv>0||P.shield>0||P.aegis>0||P.ghostT>0||!PLAYING()||(F&&F.state!=='fight'))return false;d*=DF().dmg;P.hp-=d;P.inv=.65;combo=0;shake=.25;snd('hurt');texts.push({x:P.x,y:P.y-30,t:'-'+Math.round(d),col:'#ff8080',life:.8,big:1});
-  if(P.hp<=0){if(RAID&&RAID.on&&!(P.rev>0)){P.hp=0;P.ghostT=10;burst(P.x,P.y,'#9fd4ff',80,420);snd('big');toast('격추! 10초 뒤 다시 출격');return true;}if(P.rev>0){P.rev--;P.hp=stat().maxHp*.5;P.inv=2.5;wipe(900);toast('비상 동력 작동! 다시 일어섰다');burst(P.x,P.y,'#7dffb0',60,400);snd('lvl');}else{P.hp=0;mode='dead';P.deadT=1.3;G.st.deaths++;burst(P.x,P.y,'#9fd4ff',80,420);snd('big');}}return true;}
+  if(P.hp<=0){if(RAID&&RAID.on&&!(P.rev>0)){P.hp=0;P.ghostT=20;burst(P.x,P.y,'#9fd4ff',80,420);snd('big');toast('격추! 20초 뒤 다시 출격 (모두 쓰러지면 레이드 실패)');return true;}if(P.rev>0){P.rev--;P.hp=stat().maxHp*.5;P.inv=2.5;wipe(900);toast('비상 동력 작동! 다시 일어섰다');burst(P.x,P.y,'#7dffb0',60,400);snd('lvl');}else{P.hp=0;mode='dead';P.deadT=1.3;G.st.deaths++;burst(P.x,P.y,'#9fd4ff',80,420);snd('big');}}return true;}
 function deadDlg(){
   if(RUSH){const i=RUSH.i,t=RUSH.t;RUSH=null;save();dialog('보스 러시 실패',`<p>${i}명을 쓰러뜨렸다. (${mmss(t)})</p>`,[{t:'처음 화면',ghost:1,fn:toTitle},{t:'다시 도전',p:1,fn:startRush}]);return;}
   const st=F?F.st:curS(),lost=Math.floor(G.gold*.08);G.gold-=lost;save();
@@ -961,7 +961,7 @@ function needLogin(next){
 function raidHome(msg){
   const g=load();
   dialog('함께 레이드',`<p>레이드 보스 <b style="color:#ff6aa0">${RBK.map(k=>BOSSES[k].n).join(' · ')}</b>. 혼자서는 거의 이길 수 없어요. 친구들과 <b>방 코드</b>로 모여 최대 ${RAID_MAX}명이 함께 싸워요. 방장이 보스를 골라요.</p>
-    <p class="small">· 내 레벨·무기·강화가 그대로 쓰여요 ${g?`(지금 ${sumG(g)})`:'(아직 기록이 없어서 Lv.1로 싸워요)'}<br>· 쓰러져도 10초 뒤 다시 출격해요. 모두 동시에 쓰러지면 실패!<br>· 보스는 한 번에 한 명을 노려요. 흩어져서 싸우세요.</p>
+    <p class="small">· 내 레벨·무기·강화가 그대로 쓰여요 ${g?`(지금 ${sumG(g)})`:'(아직 기록이 없어서 Lv.1로 싸워요)'}<br>· 쓰러지면 20초 뒤 다시 출격해요. 그 사이 모두 쓰러져 전멸하면 레이드가 끝나요!<br>· 보스는 한 번에 한 명을 노려요. 흩어져서 싸우세요.</p>
     ${msg?`<p style="color:#ff9a8a">${msg}</p>`:''}
     <input class="tx" id="rCode" placeholder="참가할 방 코드 4자리" inputmode="numeric" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:8px">`,
     [{t:'닫기',ghost:1,fn:toTitle},{t:'방 만들기',ghost:1,fn:raidCreate},{t:'코드로 참가',p:1,fn:()=>raidJoin(($('rCode')&&$('rCode').value||'').trim())}],toTitle);
@@ -1079,7 +1079,7 @@ function raidDone(win){if(!RAID||RAID.done)return;RAID.done=1;RAID.on=false;
   let gold=0,loot='';if(win){gold=Math.round(12000*RB[RAID.rb].gold*stat().gold);G.gold+=gold;G.raids=(G.raids||0)+1;const R={astra:[6,8,12,4,1],titan:[7,9,16,6,2],nemesis:[8,10,20,8,3]}[RAID.rb];G.mat.ore+=R[2];G.mat.shard+=R[3];G.mat.core+=R[4];loot=`<p>재료: <span style="color:${MATS.ore.col}">강화석 ${R[2]}</span> · <span style="color:${MATS.shard.col}">별의 조각 ${R[3]}</span> · <span style="color:${MATS.core.col}">혼돈의 핵 ${R[4]}</span></p><p>${giveWeapon(WKEYS[ri(0,WKEYS.length-1)],ri(R[0],R[1]))}</p>`;}
   save();
   ebul=[];beams=[];zones=[];
-  dialog(win?`${BOSSES[RAID.rb].n} 격파!`:'레이드 실패…',`<p>${win?`${RAID.n}명이 힘을 합쳐 쓰러뜨렸다!`:'모두 동시에 쓰러졌다. 흩어져서 서로 시간을 벌어 주자!'}</p><p class="small">시간 ${mmss(RAID.t)}${win?` · 보상 골드 <b style="color:#ffd27a">${gold}</b> · 레이드 승리 ${G.raids}번째`:''}</p>${loot}
+  dialog(win?`${BOSSES[RAID.rb].n} 격파!`:'레이드 실패…',`<p>${win?`${RAID.n}명이 힘을 합쳐 쓰러뜨렸다!`:'전멸했다… 쓰러진 친구가 다시 출격할 때까지(20초) 살아남아 시간을 벌어 주자!'}</p><p class="small">시간 ${mmss(RAID.t)}${win?` · 보상 골드 <b style="color:#ffd27a">${gold}</b> · 레이드 승리 ${G.raids}번째`:''}</p>${loot}
     <p>준 피해 순위</p>${rows.map((r,i)=>`<div style="display:flex;justify-content:space-between;padding:4px 10px;background:${r.me?'#3a2a10':'#1c1440'};border-radius:6px;margin:3px 0"><span>${i+1}. ${hx(r.n)}</span><b>${Math.round(r.d).toLocaleString()}</b></div>`).join('')}`,[{t:'처음 화면',p:1,fn:toTitle}],toTitle);}
 function raidCleanup(){const R=RAID;RAID=null;if(!R)return;try{R.ref.off();R.ref.child('players').off();R.ref.child('state').off();R.ref.child('boss').off();R.ref.child('ev').off();
   if(R.host)R.ref.remove();else{R.ref.child('players/'+R.me).onDisconnect().cancel();R.ref.child('players/'+R.me).remove();}}catch(e){}
