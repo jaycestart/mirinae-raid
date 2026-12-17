@@ -1284,9 +1284,9 @@ function netEv(list){if(!list||!F||!RAID||RAID.done)return;const e=F.bosses[0];
     else if(t==='b'){const o=v[1];if(o.own){if(!e)continue;o.own=e;}beam(o);if(o.dmg)snd('laser');}
     else if(t==='c'){ebul=[];beams=[];zones=[];if(e){burst(e.x,e.y,bc(e),80,520);e.inv2=1.4;}shake=.6;flash=.5;snd('big');if(v[1])toast(v[1]);}}}
 // 다른 사람 화면의 두목: 방장이 보낸 위치로 부드럽게 따라간다
-function netBoss(e,dt){const b=RAID.bs;if(!b)return;const age=Math.min(.25,(performance.now()-RAID.bsAt)/1000),tx=b.x+b.vx*age,ty=b.y+b.vy*age;
+function netBoss(e,dt){if(e.inv2>0)e.inv2=Math.max(0,e.inv2-dt);const b=RAID.bs;if(!b)return;const age=Math.min(.25,(performance.now()-RAID.bsAt)/1000),tx=b.x+b.vx*age,ty=b.y+b.vy*age;
   if(Math.hypot(tx-e.x,ty-e.y)>240){e.x=tx;e.y=ty;}else{const k=Math.min(1,12*dt);e.x+=(tx-e.x)*k;e.y+=(ty-e.y)*k;}
-  e.vx=e.vy=0;e.rot+=angDiff(b.rot,e.rot)*Math.min(1,10*dt);e.hp=b.hp;e.ph=b.ph;e.pull=b.pull;e.pullF=b.pullF;if(!(e.inv2>0))e.inv2=b.inv2;}
+  e.vx=e.vy=0;e.rot+=angDiff(b.rot,e.rot)*Math.min(1,10*dt);e.hp=b.hp;e.ph=b.ph;e.pull=b.pull;e.pullF=b.pullF;{const ag=(performance.now()-RAID.bsAt)/1000,v=(b.inv2||0)-ag;if(v>e.inv2)e.inv2=v;}}
 /* 친구와 함께 보스: 방장이 모든 적을 움직이고, 나머지는 방장이 보낸 모습을 따라간다 */
 let NID=0;
 function entStep(e,dt){
