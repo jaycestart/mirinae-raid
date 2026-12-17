@@ -500,7 +500,15 @@ function dropLoot(e,k,d){const L=bLoot(k,d),RQ=[.2,.3,.4,.5,.62][d];LOOT={gold:L
   const w=BOSSES[k].drop;if(w&&!G.weapons.includes(w))lp({k:'w',w,l:0,q:wr(w),first:1},200);
   if(Math.random()<L.wp){const w2=pickW(rollRar(RQ));lp({k:'w',w:w2,l:ri(1,L.wpl),q:wr(w2)},260);}
   if(G.items.kit<CAP())lp({k:'kit'},200);}
+const DROPIT=[['mega',30],['rage',22],['aegis',14],['gold2',18],['luck',8],['guard',5],['box',3]];
+function mobDrop(e){const z=curS(),zi=z.i,m=e.elite?6:1,add=o=>{const a=Math.random()*TAU,v=rnd(60,200);picks.push(Object.assign({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:40},o));};
+  if(Math.random()<.04*m)add({k:'m',m:'ore',n:1+(zi>>2)});
+  if(zi>=4&&Math.random()<.008*m)add({k:'m',m:'shard',n:1});
+  if(zi>=10&&Math.random()<.0015*m*(z.dg?2:1))add({k:'m',m:'core',n:1});
+  if(Math.random()<.02*m){let t=Math.random()*100,k='mega';for(const[q,w]of DROPIT){t-=w;if(t<=0){k=q;break;}}add({k:'it',it:k});}
+  if(Math.random()<(.003+.0004*zi)*m){const w=pickW(rollRar(Math.min(.7,.22+.025*zi+(e.elite?.15:0)),z.dg?(e.elite?2:1):0));add({k:'w',w,l:ri(0,2+Math.floor(zi/3)),q:wr(w),life:60});}}
 function collectPick(p){
+  if(p.k==='it'){const k=p.it,it=ITEMS[k];G.items[k]=Math.min(k==='kit'||k==='cell'?CAP():99,(G.items[k]||0)+1);toast(`<b style="color:${it.col||'#e0b0ff'}">${it.n}</b> 획득!`);snd('lvl');return;}
   if(p.k==='g'){goldAcc+=p.v;const g=Math.floor(goldAcc);goldAcc-=g;G.gold+=g;snd('coin');return;}
   if(p.k==='m'){G.mat[p.m]+=p.n;if(LOOT)LOOT.m[p.m]=(LOOT.m[p.m]||0)+p.n;if(P)texts.push({x:P.x,y:P.y-34,t:`+${MATS[p.m].n} ${p.n}`,col:MATS[p.m].col,life:1});snd('coin');return;}
   if(p.k==='w'){const m=(p.first?'두목의 무기를 빼앗았다! ':'')+giveWeapon(p.w,p.l);if(LOOT)LOOT.ex.push(m);toast(m);snd('lvl');return;}
@@ -508,10 +516,11 @@ function collectPick(p){
 function lootHtml(){const L=LOOT||{gold:0,m:{},ex:[]},got=[`골드 <b style="color:#ffd27a">${L.gold.toLocaleString()}</b>`];
   for(const m of['ore','shard','core'])if(L.m[m])got.push(`<span style="color:${MATS[m].col}">${MATS[m].n} ${L.m[m]}</span>`);
   return `<p>주운 전리품: ${got.join(' · ')}</p>${L.ex.map(x=>`<p>${x}</p>`).join('')}`;}
-function drawPicks(){for(const p of picks){const x=X(p.x),y=Y(p.y),c=p.k==='g'?'#ffc24a':p.k==='kit'?'#5dff9a':p.k==='m'?MATS[p.m].col:p.k==='w'?RAR[p.q].col:'#5dc8ff';
-  glowAt(x,y,p.k==='g'?9:p.k==='w'?28:p.k==='m'?18:15,c);
+function drawPicks(){for(const p of picks){const x=X(p.x),y=Y(p.y),c=p.k==='g'?'#ffc24a':p.k==='kit'?'#5dff9a':p.k==='m'?MATS[p.m].col:p.k==='w'?RAR[p.q].col:p.k==='it'?(ITEMS[p.it].col||'#e0b0ff'):'#5dc8ff';
+  glowAt(x,y,p.k==='g'?9:p.k==='w'?28:p.k==='m'||p.k==='it'?18:15,c);
   if(p.k==='w'){ctx.save();ctx.translate(x,y);ctx.rotate(gameT*3);poly([[0,-10],[10,0],[0,10],[-10,0]],c,'#fff',1.5);ctx.restore();}
-  else if(p.k==='m')circ(x,y,5,c,'#fff',1);}}
+  else if(p.k==='m')circ(x,y,5,c,'#fff',1);
+  else if(p.k==='it'){ctx.fillStyle=c;ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.fillRect(x-6,y-6,12,12);ctx.strokeRect(x-6,y-6,12,12);}}}
 function bossWin(st){const k=st.boss,d=st.cd;
   for(const p of picks)if(p.life>0){collectPick(p);p.life=0;}
   if(!G.beaten.includes(k))G.beaten.push(k);if(G.blv[k]==null||d>G.blv[k])G.blv[k]=d;save();
@@ -703,6 +712,7 @@ function kill(e,quiet){if(e.dead)return;e.dead=true;const b=!!e.boss;
   if(!quiet){G.st.kills++;combo++;comboT=3.5;if(combo>G.st.combo)G.st.combo=combo;if(pk('leech'))P.hp=Math.min(stat().maxHp,P.hp+2*pk('leech'));}
   const g=e.gold*stat().gold*(1+Math.min(.5,combo*.02))*(P.gx>0?2:1),n=b?22:Math.max(1,Math.min(5,Math.round(g/5)));for(let i=0;i<n;i++){const a=Math.random()*TAU,s=rnd(40,b?320:150);picks.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,k:'g',v:g/n,life:30});}
   if(Math.random()<.035&&!b)picks.push({x:e.x,y:e.y,vx:0,vy:0,k:Math.random()<.65?'kit':'cell',life:30});
+  if(!b&&!F&&!RUSH&&!(RAID&&RAID.on)&&!quiet)mobDrop(e);
   gainXp(Math.max(1,Math.round(e.xp*(F||RUSH||(RAID&&RAID.on)?1:xpAdj(curS())*(curS().xpm||1)))));
 }
 let goldAcc=0;
