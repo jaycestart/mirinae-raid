@@ -89,7 +89,7 @@
 </div></div>
 <div id="dlg" class="ov"><div class="panel"><h2 id="dT"></h2><div id="dB"></div><div class="btns" id="dBtns"></div></div></div>
 <div id="bar">
-  <button data-k="map">지도 M</button><button data-k="boss">보스 H</button><button data-k="arms">무기 C</button><button data-k="bag">가방 I</button><button data-k="shop">상점 B</button><button data-k="skin">스킨 K</button><button data-k="pause">메뉴</button>
+  <button data-k="map">지도 M</button><button data-k="hunt">사냥터 G</button><button data-k="boss">보스 H</button><button data-k="arms">무기 C</button><button data-k="bag">가방 I</button><button data-k="shop">상점 B</button><button data-k="skin">스킨 K</button><button data-k="pause">메뉴</button>
 </div>
 <div id="tb">
   <button data-t="kit">수리</button><button data-t="cell">에너지</button><button data-t="wpn">무기</button>
@@ -225,6 +225,10 @@ const STAGES=[
   {n:'붉은 달 궁전',col:'#ff3c8a',w:W1({gun:12,sniper:10},{bomber:22,drone:10},{jling:18,gun:10},{sniper:14,bomber:14,gun:8})},
 ];
 (function(){const N=STAGES.length;let a=1.57;STAGES.forEach((s,i)=>{s.i=i;s.tier=Math.round(i*19/(N-1));const r=i===N-1?0:5000*MS*Math.pow(1-i/(N-1),.75);s.x=Math.cos(a)*r;s.y=Math.sin(a)*r;a+=1300*MS/Math.max(r,650*MS);});})();
+const LVR=[1,4,7,10,14,18,22,27,32,38,45,55];STAGES.forEach((s,i)=>{s.lo=LVR[i];s.hi=i<LVR.length-1?LVR[i+1]-1:0;});
+const lvTxt=s=>s.hi?`Lv ${s.lo}~${s.hi}`:`Lv ${s.lo}+`;
+const MOBS={rock:'운석',drone:'드론',gun:'포함',bomber:'자폭기',sniper:'저격기',jling:'해파리'};
+function xpAdj(z){const L=G.lvl;if(z.hi&&L>z.hi)return Math.max(.2,1-.12*(L-z.hi));if(L<z.lo)return Math.min(1.3,1+.05*(z.lo-L));return 1;}
 const PERKS=[
   {k:'dmg',n:'강한 화력',d:'공격력 +12%'},
   {k:'rate',n:'빠른 손',d:'발사 속도 +10%'},
@@ -321,7 +325,7 @@ addEventListener('keydown',e=>{
   if(mode==='play'){
     if(c==='KeyM'||c==='Tab'){mapOpen=!mapOpen;return;}
     if(mapOpen){mapOpen=false;return;}
-    if(c==='KeyK')openSkins();else if(c==='KeyB')openShop();else if(c==='KeyC')openArms();else if(c==='KeyH')openBoss();else if(c==='KeyI')openBag();else if(c==='KeyN')friendsDlg();else if(c==='Escape'||c==='KeyP')openPause();
+    if(c==='KeyK')openSkins();else if(c==='KeyB')openShop();else if(c==='KeyC')openArms();else if(c==='KeyH')openBoss();else if(c==='KeyG')openHunt();else if(c==='KeyI')openBag();else if(c==='KeyN')friendsDlg();else if(c==='Escape'||c==='KeyP')openPause();
     else if(digit){const it=IK.find(k=>ITEMS[k].key===+digit[2]);if(it)useItem(it);}
     else if(c==='KeyQ')skillQ();else if(c==='KeyR')skillR();else if(c==='KeyF')skillF();else if(c==='ShiftLeft'||c==='ShiftRight')skillDash();
     else if(c==='KeyE')nextWeapon();else if(c==='KeyT'){auto=!auto;toast(auto?'자동 발사 켜짐':'자동 발사 꺼짐');}
@@ -345,7 +349,7 @@ cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedT
 const tEnd=e=>{for(const t of e.changedTouches){if(t.identifier===joy.id)joy.id=null;if(t.identifier===aim)aim=null;}};
 cv.addEventListener('touchend',tEnd);cv.addEventListener('touchcancel',tEnd);
 document.querySelectorAll('#tb button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(mode!=='play')return;const k=b.dataset.t;({kit:()=>useItem('kit'),cell:()=>useItem('cell'),wpn:nextWeapon,q:skillQ,dash:skillDash,r:skillR,f:skillF})[k]();}));
-document.querySelectorAll('#bar button').forEach(b=>b.onclick=()=>{b.blur();if(mode!=='play')return;if(RAID&&RAID.on){if(b.dataset.k==='pause')raidMenu();else if(b.dataset.k==='bag')openBag();else toast('함께 싸우는 중에는 쓸 수 없어요');return;}({map:()=>mapOpen=!mapOpen,shop:openShop,skin:()=>openSkins(),arms:openArms,boss:openBoss,bag:openBag,pause:openPause})[b.dataset.k]();});
+document.querySelectorAll('#bar button').forEach(b=>b.onclick=()=>{b.blur();if(mode!=='play')return;if(RAID&&RAID.on){if(b.dataset.k==='pause')raidMenu();else if(b.dataset.k==='bag')openBag();else toast('함께 싸우는 중에는 쓸 수 없어요');return;}({hunt:()=>openHunt(),map:()=>mapOpen=!mapOpen,shop:openShop,skin:()=>openSkins(),arms:openArms,boss:openBoss,bag:openBag,pause:openPause})[b.dataset.k]();});
 
 /* ---------- 창 ---------- */
 let dlgEsc=null,dlgAt=0;
@@ -364,6 +368,7 @@ const HELP=`<table class="k">
 <tr><td><kbd>F</kbd> <span class="small">Lv.7</span></td><td>호위 드론 둘을 10초 동안 부른다</td></tr>
 <tr><td><kbd>E</kbd></td><td>무기 바꾸기</td></tr>
 <tr><td><kbd>1</kbd> ~ <kbd>5</kbd></td><td>수리 키트 · 에너지 셀 · 대형 수리 키트 · 분노의 물약 · 무적 방패</td></tr>
+<tr><td><kbd>G</kbd></td><td>레벨별 사냥터 — 내 레벨에 맞는 곳으로 바로 이동</td></tr>
 <tr><td><kbd>H</kbd></td><td>보스 도전 — 두목과 난이도를 골라 원할 때 싸운다</td></tr>
 <tr><td><kbd>C</kbd> <kbd>I</kbd> <kbd>B</kbd></td><td>무기(장착·강화) · 가방 · 상점</td></tr><tr><td><kbd>K</kbd></td><td>스킨 (기체 모양 · 공격 이펙트)</td></tr>
 <tr><td><kbd>M</kbd> <kbd>Esc</kbd></td><td>지도 · 메뉴</td></tr>
@@ -371,7 +376,13 @@ const HELP=`<table class="k">
 <p>우주 곳곳에 해적이 떠돌아다녀요. 가운데로 갈수록 위험도가 높고 보상도 커요. 레벨이 3 오를 때마다 <b>보상 카드</b>를 골라요. 두목은 <b>보스 도전(H)</b>에서 원할 때 잡고, 얻은 재료와 골드로 <b>무기(C)</b>를 강화해요.</p>`;
 function openHelp(back){dialog('조작법',HELP,[{t:'확인',fn:back}],back||(()=>{}));}
 function openPause(){dialog('잠시 멈춤',`<p class="small">계정: ${typeof ACC!=='undefined'&&ACC?`<b>${hx(ACC.id)}</b>${isAdm()?' <b style="color:#ffb23c">(관리자)</b>':''}`:'게스트 (로그인 안 함 — 처음 화면에서 로그인)'}</p><p>${RUSH?'보스 러시 '+(RUSH.i+1)+' / '+BKEYS.length:'지금 지역: <b>'+curS().n+'</b> (위험도 '+(curS().tier+1)+')'}</p><p class="small">난이도 ${DF().n} · 레벨 ${G.lvl} · 처치 ${G.st.kills} · 최고 콤보 ${G.st.combo}</p>`,[
-  ...(isAdm()?[{t:'관리자 도구',ghost:1,fn:()=>admTools(openPause)}]:[]),{t:'스킨',ghost:1,fn:()=>openSkins(openPause)},{t:'친구',ghost:1,fn:()=>friendsDlg(false,openPause)},{t:'조작법',ghost:1,fn:()=>openHelp(openPause)},{t:muted?'소리 켜기':'소리 끄기',ghost:1,fn:()=>{muted=!muted;openPause();}},{t:'처음 화면',ghost:1,fn:()=>{save();toTitle();}},{t:'계속하기'}],()=>{});}
+  ...(isAdm()?[{t:'관리자 도구',ghost:1,fn:()=>admTools(openPause)}]:[]),{t:'사냥터',ghost:1,fn:()=>openHunt(openPause)},{t:'스킨',ghost:1,fn:()=>openSkins(openPause)},{t:'친구',ghost:1,fn:()=>friendsDlg(false,openPause)},{t:'조작법',ghost:1,fn:()=>openHelp(openPause)},{t:muted?'소리 켜기':'소리 끄기',ghost:1,fn:()=>{muted=!muted;openPause();}},{t:'처음 화면',ghost:1,fn:()=>{save();toTitle();}},{t:'계속하기'}],()=>{});}
+function openHunt(back){back=back||(()=>{});if(F||RUSH||(RAID&&RAID.on)){toast('지금은 사냥터를 옮길 수 없어요');return;}
+  const cur=curS(),adm=isAdm();let h=`<p>레벨 <b>${G.lvl}</b> · 지금 있는 곳: <b style="color:${cur.col}">${cur.n}</b></p><p class="small">권장 레벨보다 높으면 경험치가 줄고(최대 -80%), 낮으면 조금 늘어요(최대 +30%). 대신 권장 레벨보다 낮은 곳의 해적은 더 단단하고 훨씬 아프게 때려요. 한 번 가 본 사냥터로는 바로 이동할 수 있어요.</p><div class="grid">`;
+  STAGES.forEach((z,i)=>{const open=adm||i<=G.stage,here=z===cur,fit=G.lvl>=z.lo&&(!z.hi||G.lvl<=z.hi),x=xpAdj(z),mobs=[...new Set(z.w.flatMap(o=>Object.keys(o)))].map(k=>MOBS[k]||k).join('·');
+    h+=`<button class="card ${here?'sel':''} ${open?'':'lock'}" style="border-color:${open?z.col:'#444'}" data-h="${i}" ${open&&!here?'':'disabled'}><b style="color:${open?z.col:'#888'}">${i+1}. ${z.n}</b>${fit?' <span style="color:#7dffb0">추천</span>':''}<div class="small"><b>권장 ${lvTxt(z)}</b> · 위험도 ${z.tier+1}</div><div class="small">${mobs}</div><div class="small">${here?'지금 여기':open?`경험치 x${x.toFixed(2)}`:'아직 못 가 봤어요'}</div></button>`;});
+  dialog('레벨별 사냥터',h+'</div>',[{t:'닫기',fn:back}],back);
+  $('dB').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const z=STAGES[+b.dataset.h];closeDlg();ents=[];ebul=[];bul=[];spawnPlayer(z.x,z.y);P.inv=Math.max(P.inv||0,2);lastZone=null;save();toast(`<b style="color:${z.col}">${z.n}</b>(으)로 이동! 권장 ${lvTxt(z)}`);snd('lvl');});}
 function openShop(){
   if(F&&F.state==='fight'){toast('전투 중에는 상점을 열 수 없어요');return;}shop(()=>{});}
 function keepScroll(f){const p=$('dlg').firstElementChild,y=p.scrollTop;f();p.scrollTop=y;}
@@ -460,7 +471,7 @@ function openBoss(){if(F){toast('전투 중에는 보스에 도전할 수 없어
 function startChal(k,d){if(F||RUSH||(RAID&&RAID.on)||!P)return;bsel={k,d};CH=Object.assign({},DIFF[d],{hp:DIFF[d].hp*BCH[d].hp,dmg:DIFF[d].dmg*BCH[d].dmg});mapOpen=false;startFight({boss:k,n:BOSSES[k].n,col:BOSSES[k].col,tier:BT[k],x:P.x,y:P.y,i:-1,chal:1,cd:d});}
 function pushOut(){return;const s=curS(),q=Math.hypot(P.x-s.x,P.y-s.y);if(q<460){const a=q?Math.atan2(P.y-s.y,P.x-s.x):1;P.x=s.x+Math.cos(a)*470;P.y=s.y+Math.sin(a)*470;cam.x=P.x;cam.y=P.y;}}
 function roam(dt){const z=curS();
-  if(z!==lastZone){if(lastZone)toast(`<b style="color:${z.col}">${z.n}</b> — 위험도 ${z.tier+1}`);lastZone=z;if(z.i>G.stage)G.stage=z.i;}
+  if(z!==lastZone){if(lastZone)toast(`<b style="color:${z.col}">${z.n}</b> — 권장 ${lvTxt(z)} · 위험도 ${z.tier+1}${G.lvl<z.lo-2?' <b style="color:#ff8a7a">⚠ 내 레벨보다 위험해요</b>':z.hi&&G.lvl>z.hi+2?' <span style="color:#aaa">(경험치 적음)</span>':''}`);lastZone=z;if(z.i>G.stage)G.stage=z.i;}
   for(const e of ents)if(!e.dead&&Math.hypot(e.x-P.x,e.y-P.y)>2600)e.dead=true;
   spawnT-=dt;if(spawnT<=0){spawnT=.22;const want=Math.min(30,12+Math.round(z.tier*.9));if(ents.length<want){const w=zonePool(z);let t=Math.random()*Object.values(w).reduce((a,b)=>a+b,0),k='rock';for(const q in w){t-=w[q];if(t<=0){k=q;break;}}
     const a=Math.random()*TAU,rr=Math.max(W,H)/zoom*.62+80+Math.random()*500;spawn(k,P.x+Math.cos(a)*rr,P.y+Math.sin(a)*rr,.5);}}}
@@ -545,7 +556,7 @@ function rushWin(){const t=RUSH.t,nb=!G.best||t<G.best;if(nb)G.best=t;RUSH=null;
 /* ---------- 적 ---------- */
 const EN={rock:{r:26,hp:34,dmg:10,gold:5,xp:5},drone:{r:16,hp:26,dmg:8,gold:8,xp:9,sp:200},gun:{r:24,hp:62,dmg:10,gold:15,xp:16,sp:120},bomber:{r:15,hp:18,dmg:20,gold:9,xp:9,sp:265},sniper:{r:18,hp:34,dmg:18,gold:14,xp:15,sp:130},jling:{r:17,hp:30,dmg:9,gold:8,xp:9,sp:105},turret:{r:24,hp:150,dmg:10,gold:12,xp:12},missile:{r:11,hp:14,dmg:14,gold:0,xp:1,sp:290}};
 const lv=()=>F?F.st.tier:curS().tier;
-function spawn(k,x,y,born){const d=EN[k],s=1+.42*lv();const e={k,x,y,vx:0,vy:0,r:d.r*(k==='rock'?rnd(.7,1.35):1),hp:d.hp*s,dmg:d.dmg*(1.1+.1*lv()),gold:d.gold*(1+.1*lv()),xp:d.xp*(1+.12*lv()),sp:(d.sp||0)*(1+.015*lv()),t:Math.random()*3,fire:rnd(1,2.4),rot:Math.random()*TAU,spin:rnd(-1,1),hit:0,born:born||0};e.max=e.hp;
+function spawn(k,x,y,born){const d=EN[k],s=1+.42*lv();const e={k,x,y,vx:0,vy:0,r:d.r*(k==='rock'?rnd(.7,1.35):1),hp:d.hp*s,dmg:d.dmg*(1.1+.1*lv()),gold:d.gold*(1+.1*lv()),xp:d.xp*(1+.12*lv()),sp:(d.sp||0)*(1+.015*lv()),t:Math.random()*3,fire:rnd(1,2.4),rot:Math.random()*TAU,spin:rnd(-1,1),hit:0,born:born||0};if(!F&&!RUSH&&!(RAID&&RAID.on)&&P&&G){const gap=curS().lo-G.lvl;if(gap>0){e.dmg*=Math.min(3,1+.08*gap);e.hp*=Math.min(2.2,1+.04*gap);}}e.max=e.hp;
   if(k==='rock'){const a=Math.random()*TAU,v=rnd(30,90);e.vx=Math.cos(a)*v;e.vy=Math.sin(a)*v;e.shape=[...Array(9)].map(()=>.72+Math.random()*.35);}ents.push(e);return e;}
 function shot(x,y,a,sp,dmg,col,r,o){if(REC)RAID.out.push(['s',R1(x),R1(y),R3(a),sp,R1(dmg),col,r||6,o||0]);sp*=DF().spd;const b={x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:6,dmg,col,r:r||6};if(o)Object.assign(b,o);ebul.push(b);return b;}
 function ring(e,n,sp,dmg,col,off,gap){for(let i=0;i<n;i++){if(gap&&i<gap)continue;shot(e.x,e.y,(off||0)+i/n*TAU,sp,dmg,col,7);}}
@@ -680,7 +691,7 @@ function kill(e,quiet){if(e.dead)return;e.dead=true;const b=!!e.boss;
   if(!quiet){G.st.kills++;combo++;comboT=3.5;if(combo>G.st.combo)G.st.combo=combo;if(pk('leech'))P.hp=Math.min(stat().maxHp,P.hp+2*pk('leech'));}
   const g=e.gold*stat().gold*(1+Math.min(.5,combo*.02))*(P.gx>0?2:1),n=b?22:Math.max(1,Math.min(5,Math.round(g/5)));for(let i=0;i<n;i++){const a=Math.random()*TAU,s=rnd(40,b?320:150);picks.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,k:'g',v:g/n,life:30});}
   if(Math.random()<.035&&!b)picks.push({x:e.x,y:e.y,vx:0,vy:0,k:Math.random()<.65?'kit':'cell',life:30});
-  gainXp(Math.round(e.xp));
+  gainXp(Math.max(1,Math.round(e.xp*(F||RUSH||(RAID&&RAID.on)?1:xpAdj(curS())))));
 }
 let goldAcc=0;
 function gainXp(n){G.xp+=n;while(G.xp>=xpNeed(G.lvl)){G.xp-=xpNeed(G.lvl);const m=stat().maxHp;G.lvl++;P.hp=Math.min(stat().maxHp,P.hp+stat().maxHp-m+stat().maxHp*.25);P.en=stat().en;const s={2:'새 스킬 [Q] 방어막',4:'새 스킬 [R] 폭발',7:'새 스킬 [F] 호위 드론'}[G.lvl];if(G.lvl%3===0)G.perkDue=(G.perkDue||0)+1;toast(`레벨 업! Lv.${G.lvl}${s?'<br><b>'+s+'</b>':''}`);snd('lvl');burst(P.x,P.y,'#ffe08a',30,260);}}
@@ -999,7 +1010,7 @@ function hud(){
   if(F&&F.boss){const b=BOSSES[F.st.boss],tot=F.bosses.reduce((a,e)=>a+e.max,0),cur=F.bosses.reduce((a,e)=>a+(e.dead?0:Math.max(0,e.hp)),0);
     if(F.state!=='intro'){label(b.n+(F.st.chal?' · '+DIFF[F.st.cd].n:''),cx,top+18,b.col,17);gauge(cx-mw/2,top+26,mw,15,cur/tot,b.col);if(BOSSES[F.st.boss].phases){ctx.fillStyle='#000';for(const q of[.34,.67])ctx.fillRect(cx-mw/2+mw*q-1,top+26,3,15);}}}
   else if(F){label(`${F.st.n} — 웨이브 ${Math.max(1,F.wave+1)} / ${F.st.w.length}`,cx,top+20,'#ffe08a',16);label(`남은 적 ${ents.length}`,cx,top+40,'#fff',13);}
-  else if(!RUSH&&!(RAID&&RAID.on)){const z=curS();label(`${z.n} · 위험도 ${z.tier+1}`,cx,top+20,z.col,16);label(`주변 적 ${ents.length}`,cx,top+40,'#fff',12);}
+  else if(!RUSH&&!(RAID&&RAID.on)){const z=curS();label(`${z.n} · 권장 ${lvTxt(z)} · 위험도 ${z.tier+1}`,cx,top+20,z.col,16);label(`주변 적 ${ents.length}`,cx,top+40,'#fff',12);}
   if(RUSH)label(`보스 러시 ${Math.min(BKEYS.length,RUSH.i+1)} / ${BKEYS.length} · ${mmss(RUSH.t)}`,cx,top+60,'#ffd27a',14);
   if(combo>2){label(`${combo} 콤보`,W-(nar?60:110),nar?150:230,'#ffd23c',Math.min(34,18+combo*.4));}
   if(F&&F.state==='intro'&&F.boss){const cx=W/2,b=BOSSES[F.st.boss],k=clamp(F.t*3,0,1);ctx.fillStyle='rgba(0,0,0,.72)';ctx.fillRect(0,H/2-70*k,W,140*k);ctx.fillStyle=b.col;ctx.fillRect(0,H/2-70*k,W,4);ctx.fillRect(0,H/2+70*k-4,W,4);if(k===1){label('두목 출현',cx,H/2-42,Math.floor(F.t*6)%2?'#ff5050':'#fff',17);label(b.n,cx,H/2+14,b.col,Math.min(44,W/10));label(b.t,cx,H/2+46,'#fff',15);}}
@@ -1013,7 +1024,7 @@ function hud(){
 }
 function bigMap(){ctx.fillStyle='rgba(3,1,12,.93)';ctx.fillRect(0,0,W,H);const S=Math.min(W-20,H-110),cx=W/2,cy=H/2+8,c=S/(2*5300*MS),gs=S*GE/(5300*MS);ctx.save();ctx.beginPath();ctx.arc(cx,cy,S/2,0,TAU);ctx.clip();ctx.globalAlpha=.75;ctx.drawImage(glow,cx-gs/2,cy-gs/2,gs,gs);ctx.restore();
   label('미리내 지도 — 가운데로 갈수록 위험해요',cx,34,'#ffd27a',20);ctx.strokeStyle='rgba(255,224,138,.5)';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();STAGES.forEach((s,i)=>i?ctx.lineTo(cx+s.x*c,cy+s.y*c):ctx.moveTo(cx+s.x*c,cy+s.y*c));ctx.stroke();ctx.setLineDash([]);
-  STAGES.forEach((s,i)=>{const x=cx+s.x*c,y=cy+s.y*c,d=i<=G.stage&&i!==curS().i,n=i===curS().i;circ(x,y,s.boss?9:6,d?'#3f9a68':n?'#ffe08a':s.boss?'#a03040':'#556','#fff',n?3:1);label(`${s.n} (${s.tier+1})`,x,y-14,d?'#8fe3a8':n?'#ffe08a':'#b8b0d8',W<600?10:12);});
+  STAGES.forEach((s,i)=>{const x=cx+s.x*c,y=cy+s.y*c,d=i<=G.stage&&i!==curS().i,n=i===curS().i;circ(x,y,s.boss?9:6,d?'#3f9a68':n?'#ffe08a':s.boss?'#a03040':'#556','#fff',n?3:1);label(`${s.n} · ${lvTxt(s)}`,x,y-14,d?'#8fe3a8':n?'#ffe08a':'#b8b0d8',W<600?10:12);});
   circ(cx+P.x*c,cy+P.y*c,5,'#fff','#4fa3ff',3);label('아무 키나 누르면 닫혀요',cx,H-14,'#998fc0',12);}
 
 /* ---------- 시작 ---------- */
